@@ -18,7 +18,7 @@
 - **封杀 N+1 循环查询**：**严禁在应用层 `for` 循环中逐条查询关联表或逐条 `INSERT/UPDATE`**！一对多/多对一关联读取必须使用 `WHERE id IN (...)` 批量预加载或显式 `JOIN`，批量写入使用 Batch Insert / Upsert。
 - **拒绝生产无脑 `SELECT *` 与无界全表扫描**：
   - 大宽表（尤含大 `TEXT / JSONB / BLOB` 列）列表查询只投影所需字段；
-  - **所有列表查询必须强制带 `LIMIT` 上限**；深分页（几万行以后）禁止使用 `OFFSET N` 线性扫描，改用基于游标的 `WHERE (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT ?`（Keyset Pagination）。
+  - **在线查询强制 `LIMIT` vs 全量批处理游标分块**：面向前端/API 的单次列表读取**必须强制带 `LIMIT` 上限**（深分页改用基于游标的 `WHERE (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT ?` Keyset Pagination）；而**后台对账、迁移、全量导出严禁单条 SQL 硬塞 `LIMIT` 静默漏数据**，必须改用数据库聚合计算或按主键游标循环分批拉取（如每批 `WHERE id > :last_id ORDER BY id ASC LIMIT 1000`）。
 - **索引命中纪律**：
   - 所有外键关联列、高频 `WHERE` 过滤列与 `ORDER BY` 排序列必须建立匹配索引（复合索引遵循最左前缀与等值列在前原则）；
   - **避免在索引列上套函数或做隐式类型转换**（如 `WHERE DATE(created_at) = ...` 会导致索引失效，应改写为范围查询 `created_at >= ... AND created_at < ...`）。

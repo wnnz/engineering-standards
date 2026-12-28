@@ -6,17 +6,15 @@
 
 ## 1. 项目组织与代码拆分
 
-- **清晰命名空间与单类单文件**：坚持**一个公开类型（Class / Interface / Record / Enum）对应一个独立 `.cs` 文件**（极小强关联泛型重载除外），使用文件级命名空间（`namespace MyApp.Orders;`）减少一层无意义缩进。
-- **拒绝巨型 Service / Code-Behind**：
-  - 单个类严格控制在 `<= 300 ~ 400` 行；ASP.NET Controller / Minimal API Endpoint 保持极薄（仅做路由绑定与返回映射），业务编排下沉至独立的 Handler / Application Service。
-  - 桌面应用的 `Window.xaml.cs`（Code-Behind）严禁塞入几百行业务与网络请求逻辑，必须拆入 ViewModel 与独立领域服务。
+- **清晰命名空间与合理文件粒度**：常规公开类/接口坚持**单核心类型单 `.cs` 文件**并使用文件级命名空间（`namespace MyApp.Orders;`）；*合理豁免：同一代数数据类型（Discriminated Union 风格）派生的紧耦合子 `record` 变体，或同一简单命令配对的极短 `XxxRequest / XxxResponse` Record 允许内聚在同一文件中，避免产生大量 5 行微文件*。
+- **极薄接入层与零业务 Code-Behind**：ASP.NET Controller / Minimal API Endpoint 仅负责路由绑定与响应映射，业务编排下沉至独立 Handler / Application Service；桌面应用的 `Window.xaml.cs`（Code-Behind）严禁塞入业务与网络请求代码，统一归入 ViewModel 与领域服务。
 
 ---
 
 ## 2. 现代 C# 类型安全与惯用法
 
 - **全面启用可空引用类型（`<Nullable>enable</Nullable>`）**：显式区分 `T` 与 `T?`；**严禁滥用容忍运算符 `null!` / `default!` 掩盖潜在空引用**（EF Core 实体私有无参构造或必由框架注入的属性除外）。
-- **不可变数据建模**：DTO、事件消息、配置快照与领域值对象优先使用 `sealed record` 或 `readonly record struct`；常规不被继承的服务与实现类默认标记 `sealed`（提升 JIT 与 NativeAOT 去虚化性能并明确设计意图）。
+- **不可变数据建模与合理 `sealed`**：DTO、事件消息、配置快照与领域值对象优先使用 `sealed record` 或 `readonly record struct`；无继承扩展意图的叶子服务实现类（尤其通过接口注册 DI 或面向 NativeAOT 的内部类）优先标记 `sealed`（需支持 ORM 动态代理、测试框架虚方法拦截或 UI 自定义控件派生的基类除外）。
 - **高频性能习惯**：集合判空优先 `list.Count == 0` 或 `Any()`（避免对已知 `ICollection` 走 LINQ 枚举器开销）；循环内字符串拼接用 `StringBuilder`；只读切片解析优先 `ReadOnlySpan<char> / ReadOnlyMemory<byte>`。
 
 ---

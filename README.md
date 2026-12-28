@@ -20,6 +20,7 @@
 ```text
 engineering-standards/
 ├── SKILL.md                                           # 纯路由入口（仅含触发与分发规则）
+├── AGENTS.md                                          # 常驻强制触发红线（可直接放入任何业务项目根目录）
 └── references/
     ├── core/                                          # 跨语言工程与架构基线
     │   ├── code-organization-and-ai-constraints.md    # 代码拆分、文件规模上限与 AI 编码红线
@@ -35,7 +36,7 @@ engineering-standards/
     │   ├── c-cpp.md
     │   └── sql-database.md
     └── ui/                                            # 跨平台 UI 设计系统
-        ├── design-system-core.md                      # UI 场景密度矩阵与 12 条通用设计铁律
+        ├── design-system-core.md                      # UI 场景密度矩阵、纯拼装公理与 12 条通用设计铁律
         ├── web-and-hybrid.md                          # Web / WebView2 / Tauri / Electron
         ├── code-first-declarative.md                  # MewUI / Flutter / SwiftUI / Compose / egui
         ├── xaml-markup-desktop.md                     # WPF / Avalonia / WinUI 3 / MAUI
@@ -63,11 +64,11 @@ git clone https://github.com/wnnz/engineering-standards.git ~/.agents/skills/eng
 npx skills add wnnz/engineering-standards
 ```
 
-### 2. 项目级常驻红线配合（可选，`AGENTS.md`）
+### 2. 配置常驻 `AGENTS.md`（防止 AI 跳过 Skill）
 
-在具体业务项目根目录的 `AGENTS.md` 中加入以下简短声明，可确保 Agent 在做极小改动时也 100% 遵循本规范：
+由于 Skill 采用按需渐进式加载，仓库根目录直接提供了即插即用的 [`AGENTS.md`](./AGENTS.md)，确保 Agent 在做微小改动时也 **100% 触发并遵守本规范**：
 
-```markdown
-# 工程与架构强制规范
-进行任何架构设计、代码开发、重构或 UI 修改前，必须激活并遵循 `engineering-standards` Skill 的路由规范加载对应细则；严禁生成超过行数上限的巨型文件，严禁绕过项目基础封装层（如 `App*` 组件库）。
-```
+- **放入业务项目（最简方式）**：直接将根目录的 `AGENTS.md` 复制到你的项目根目录（若项目已有 `AGENTS.md`，将文件内容追加进去即可）。
+- **本机全局常驻**：
+  - **Antigravity**：放入 `~/.gemini/config/plugins/engineering-standards-guard/rules/AGENTS.md`（配合同目录 `plugin.json` 全局自动加载）。
+  - **Codex / Claude Code**：将 `AGENTS.md` 内容追加至 `~/.codex/AGENTS.md` 与 `~/.claude/CLAUDE.md`。

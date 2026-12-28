@@ -6,7 +6,7 @@
 
 ## 1. 包模块化拆分与导入纪律
 
-- **拒绝千行脚本**：单 `.py` 模块严格控制在 `<= 300 ~ 400` 行；按领域职责拆分子包，保持 `__init__.py` 极简（仅用于显式重导出公开 API `__all__`，**严禁在模块顶层或 `__init__.py` 执行网络连接、文件读写等导入期重副作用**）。
+- **职责化子包与零副作用 `__init__.py`**：按领域职责拆分子包与模块，保持 `__init__.py` 极简（仅用于显式导出公开 API `__all__`，**严禁在模块顶层或 `__init__.py` 执行网络连接、文件读写等导入期重副作用**）。
 - **防循环导入**：利用清晰的分层方向消除循环依赖；仅属于静态类型注解的跨模块双向引用可置于 `if TYPE_CHECKING:` 块内。
 
 ---
@@ -14,7 +14,7 @@
 ## 2. 全面强类型注解与结构化建模
 
 - **100% 函数签名类型标注**：所有公开与内部函数的参数及返回值必须写明现代类型注解（使用原生泛型 `list[str]`、`dict[str, int]`、`User | None`，无需旧式 `Optional/List`）。
-- **消灭无结构裸 `dict` 漫游**：跨函数传递业务数据时，**严禁到处裸传无 Schema 的 `dict[str, Any]`**！外部边界输入与配置使用 `Pydantic BaseModel`（如 `pydantic-settings`），内部轻量数据载体使用 `@dataclass(slots=True, frozen=True)` 或 `TypedDict` / `Enum`。
+- **消灭无结构裸 `dict` 漫游**：跨函数传递业务数据时，**严禁到处裸传无 Schema 的 `dict[str, Any]`**！外部边界输入与配置使用 `Pydantic BaseModel`（如 `pydantic-settings`），内部不可变值对象与配置快照优先使用 `@dataclass(frozen=True, slots=True)`，需状态演进的内部对象使用可变 `@dataclass`（注：涉及多继承 Mixin 存在 `slots` 布局冲突时勿强开 `slots=True`）。
 
 ---
 
@@ -33,4 +33,3 @@
 - **严禁在 `async def` 中混入同步阻塞调用（头号性能杀手）**：
   - 在 FastAPI / `asyncio` 协程内，**绝对禁止直接调用** `requests.*`、`time.sleep()`、同步数据库驱动或重度 CPU 计算（会卡死整个 Event Loop 所有并发请求）！
   - 异步 HTTP 改用复用连接池的 `httpx.AsyncClient` / `aiohttp`；无法异步化的阻塞库或耗时文件操作必须包裹 `await asyncio.to_thread(...)`（CPU 密集任务放入 `ProcessPoolExecutor`）。
-- **桌面 GUI 主线程隔离**：在 PySide6 / Tkinter 等桌面程序中，长耗时任务必须放入后台线程并通过线程安全信号/队列回传 UI 线程更新界面。

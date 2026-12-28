@@ -18,21 +18,23 @@
 
 ---
 
-## 2. 强制复用 `App*` 控件与全局 `ResourceDictionary`
+## 2. 视图纯布局拼装公理与全局 `ResourceDictionary`
 
-- **业务 View 零裸写模板与裸色值**：
-  - 100% 复用项目定义的 `AppButton`、`AppInput`、`AppSelect`、`AppDialog`、`AppCard`、`AppTag`、`AppEmpty`（`UserControl` / `TemplatedControl`）或项目全局命名 `Style` / `Classes`。
-  - **严禁在业务 `View.xaml` 中硬编码任何 `#RRGGBB` 颜色、彩色 `LinearGradientBrush` 或临时内联粘贴几十行 `ControlTemplate`**！所有画刷、圆角、字号统一收口到全局 `ResourceDictionary`（Avalonia 配合 `ThemeDictionaries` 适配 `Light`/`Dark`），业务层一律通过 `{DynamicResource ...}` / `{StaticResource ...}` 引用。
+- **按 XAML 结构特征封闭封装（拒绝只封装少数点名控件）**：
+  - 业务 `View.xaml` / `Window.xaml` 的唯一职责是利用 `Grid / StackPanel / DockPanel` 做纯布局划分并拼装已封装控件。
+  - **逆否触发红线**：一旦发现正在业务 `View.xaml` 中用裸 `<Border>` + 边框/圆角/背景画刷 + 交互触发器去手工搭某个通用视觉容器、某类交互控件或重复的“标签+输入+校验”结构——**无论该 UI 单元属于什么类型，均不得直接裸写在业务 View 中**！无业务耦合的通用 UI 机制必须复用或先抽离为标准 `App*` 控件（`TemplatedControl / UserControl`）或全局命名 `Style`；出现 `>= 2` 次或具独立领域语义的业务块抽离为共享业务 `UserControl`（不占 `App*` 前缀）；单窗口超 `250~300` 行的局部专属面板拆为就近私有子 `UserControl`。
+- **业务 View 零裸色值与零内联模板**：
+  - **严禁在业务 `View.xaml` 中硬编码任何 `#RRGGBB` 颜色、彩色 `LinearGradientBrush` 或临时内联粘贴 `ControlTemplate`**！所有画刷、圆角、字号统一收口到全局 `ResourceDictionary`（Avalonia 配合 `ThemeDictionaries` 适配 `Light`/`Dark`），业务层一律通过 `{DynamicResource ...}` / `{StaticResource ...}` 引用。
 
 ---
 
-## 3. 同行控件 100% 等高与文字垂直居中（根治 XAML 头号丑点）
+## 3. 同行单行控件 100% 等高与文字垂直居中（根治 XAML 头号丑点）
 
-- **根因**：WPF 原生 `TextBox` 默认 `VerticalContentAlignment="Top"`，未定高时文字贴顶，与旁边的 `Button`、`ComboBox` 并排时必然高低错位！
+- **根因**：WPF 原生输入类控件默认 `VerticalContentAlignment="Top"`，未定高时文字贴顶，与同行触发/选择控件并排时必然高低错位！
 - **根治规范**：
-  1. 单行 `App*` 控件（及全局基础输入/按钮 `Style`）统一锁死高度（桌面默认 `36`，紧凑 `28/32`，大号 `40`），强制设置 **`VerticalContentAlignment="Center"`**、**`VerticalAlignment="Center"`**、`Padding="12,0"`（高度已固定时上下 Padding 置 `0`，交由 `VerticalContentAlignment="Center"` 精确居中，防止文字被上下 Padding 挤截断！）。
-  2. 多行文本框（`AcceptsReturn="True"`）独立使用多行样式：`Height="Auto"`、`MinHeight="80"`、`VerticalContentAlignment="Top"`、`Padding="12,8"`、`TextWrapping="Wrap"`。
-  3. 同行工具栏/搜索栏使用 `<Grid ColumnDefinitions="Auto,*,Auto">` 或水平 `StackPanel`，所有子项 `VerticalAlignment="Center"` 且尺寸档位一致。
+  1. 一切单行交互 `App*` 控件（及全局基础单行控件 `Style`）统一锁死高度 Token，并强制声明 **`VerticalContentAlignment="Center"`**、**`VerticalAlignment="Center"`**、`Padding="12,0"`（定高后上下 Padding 置 `0` 交由 `VerticalContentAlignment` 精确居中，避免文字被上下内边距挤截断）。
+  2. 多行输入控件（`AcceptsReturn="True"`）独立使用多行样式：`Height="Auto"`、`MinHeight="80"`、`VerticalContentAlignment="Top"`、`Padding="12,8"`、`TextWrapping="Wrap"`。
+  3. 同行容器使用 `<Grid ColumnDefinitions="Auto,*,Auto">` 或水平 `StackPanel`，所有子项保持 `VerticalAlignment="Center"` 且处于同一尺寸档位。
 
 ---
 
@@ -48,5 +50,5 @@
 ## 5. 机械检查项
 
 检索本次修改的业务 `.xaml` 文件：
-- 是否存在硬编码裸 Hex（`"#`）、`LinearGradientBrush` 或非 4pt 栅格的随机 `Margin/Padding`？
-- 是否混写了另一 XAML 框架的不兼容语法，或绕过了项目 `App*` 控件与全局样式？
+- 业务 View 是否仅含布局面板与已封装控件调用，零手搓带视觉外壳/交互触发器的裸 `<Border>` 块、零裸 Hex 色值（`"#`）、零 `LinearGradientBrush` 及非 4pt 栅格 `Margin/Padding`？
+- 是否确认零跨框架（WPF vs Avalonia/WinUI）不兼容语法混写？

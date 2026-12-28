@@ -14,7 +14,7 @@ description: "全栈软件工程、系统架构与 UI 设计统一规范路由�
 | 触发场景 | 路由目标文件 | 加载要求 |
 | :--- | :--- | :--- |
 | 编写、修改或重构任何代码文件（管控文件规模、模块拆分与 AI 行为边界） | [code-organization-and-ai-constraints.md](./references/core/code-organization-and-ai-constraints.md) | **编码必读** |
-| 新项目初始化、系统设计、模块划分、分层解耦、引入扩展点或架构重构 | [system-architecture-and-maintainability.md](./references/core/system-architecture-and-maintainability.md) | **架构与新模块必读** |
+| 新项目初始化、系统设计、新模块开发、跨层功能实现、引入扩展点或架构重构 | [system-architecture-and-maintainability.md](./references/core/system-architecture-and-maintainability.md) | **架构与跨层开发必读** |
 | 设计或实现 API 接口、数据库交互、异常处理、异步并发、安全鉴权或测试 | [reliability-data-api-and-security.md](./references/core/reliability-data-api-and-security.md) | **涉及时必读** |
 
 ---

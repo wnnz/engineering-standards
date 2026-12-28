@@ -8,11 +8,11 @@
 
 在纯代码 UI 中，AI 最容易犯的致命错误是：**在每个业务页面里直接 `new Button()` / `TextField()` 并随手链式拼接 `.Padding(7).Height(30).FontSize(15)`，导致全应用到处是碎片魔法数值，同行高度与间距彻底失控！**
 
-### 破局铁律：集中式 `Tokens / ThemeMetrics` + `App*` 工厂/封装组件
+### 破局铁律：集中式 `Tokens / ThemeMetrics` + 视图纯布局拼装公理
 1. **全局主题先行**：在应用入口统一配置框架原生主题与尺寸度量，业务代码零裸写色值与随机像素。
-2. **用轻量工厂 / 扩展方法 / 组合组件实现 `App*` 统一入口**：
-   - 若项目已有 `AppButton`、`AppInput`、`AppUi.*` 封装，**100% 强制调用**，严禁在业务视图直接裸建未修饰的底层控件并手写零散尺寸。
-   - 若为新项目（尤其是追求零反射与 NativeAOT 的轻量框架），建立一个零开销的静态工厂类或 Fluent 扩展方法（如 `AppUi.PrimaryButton(...)`、`AppUi.TextInput(...)`、`AppUi.Card(...)`），把字号、高度、内边距、圆角全部收口在一处。
+2. **按“结构特征”封闭封装（绝不靠组件名单穷举）**：
+   - **业务视图纯拼装边界**：业务窗口/页面构建代码中，只允许出现纯布局排列面板（`StackPanel / Grid / DockPanel / Row / Column`）与已封装组件的组合调用。
+   - **一票否决判定**：凡在业务视图内直接对底层图元链式附加视觉外壳装饰（背景色、边框、圆角、内边距样板）或独立状态交互逻辑来拼凑某个 UI 单元——**不论它叫什么控件名**，只要无特定业务数据耦合，一律提炼入（或复用）全局 `App*` 基础组件/静态 Fluent 工厂层（NativeAOT 项目保持零反射静态方法/扩展方法）；若含业务领域语义且跨处复用（`>= 2` 处）则提炼为共享业务组件；单窗口超长局部块拆为私有子视图构建单元。
 
 ---
 
@@ -39,17 +39,16 @@ MewUI 专为 **.NET NativeAOT、裁剪友好（Trim-safe）、几 MB 独立单�
 ## 3. Flutter / SwiftUI / Jetpack Compose 专项要点
 
 - **Flutter**：
-  - 全局通过 `ThemeData`（`ColorScheme`、`InputDecorationTheme`、`FilledButtonThemeData`、`OutlinedButtonThemeData`）统一锁死 `minimumSize / fixedSize`（高度 `36` 或触控端 `44~48`）、`contentPadding` 与 `BorderRadius.circular(6)`，从根源消灭 `TextField` 与 `ElevatedButton` 并排高低不一的顽疾！
-  - 间距统一封装 `SizedBox(width: 8)` / `Gap(8)` 常量，列表/长内容必配 `Expanded` / `Flexible` + `TextOverflow.ellipsis` 防止 `RenderFlex overflowed` 黄黑条崩溃。
+  - 全局通过 `ThemeData` 统一锁定所有单行交互组件的 `minimumSize / fixedSize` 高度、`contentPadding` 与圆角 Token，从根源消除同行输入与动作控件高低不一的问题。
+  - 间距统一通过常量 `Gap` / `SizedBox` 引用 4pt 栅格；流式行内文本必配 `Expanded / Flexible` + `TextOverflow.ellipsis` 防止 `RenderFlex overflowed`。
 - **SwiftUI / Jetpack Compose**：
-  - 抽离统一的 `ViewModifier`（SwiftUI）或自定义 `AppButton / AppTextField` `@Composable` 函数（Compose），严禁在业务 Screen 里反复拼装几十行 `.padding().background().clipShape()`。
-  - 同行 `HStack(alignment: .center, spacing: 8)` / `Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp))` 显式声明对齐与 4pt 栅格间距；动画统一使用 `150ms` 轻量状态动画且在 `disabled` 时禁用缩放。
+  - 凡具备独立视觉外壳或交互状态的通用 UI 单元，一律抽离为统一的 `ViewModifier` / 自定义 `View`（SwiftUI）或 `App*` `@Composable` 组件（Compose），严禁在业务 Screen 内反复链式堆叠 `.padding().background().clipShape()`。
+  - 同行 `HStack(alignment: .center, spacing: ...)` / `Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(...))` 显式声明居中对齐与栅格间距。
 
 ---
 
 ## 4. 机械检查项
 
-检索本次新增/修改的业务视图代码：
-- 是否绕过项目 `App*` 封装组件/工厂方法，在业务树中散写了大量硬编码颜色（`Color.FromRgb(...)` / `0xFF...`）和随机非 4pt 倍数的 `.Padding()` / `.Spacing()`？
-- 同行 `TextBox/TextField`、`ComboBox/Dropdown` 与 `Button` 是否共享同一高度度量且垂直居中？
-- 是否残留了 Emoji 充当 UI 图标？
+检索本次新增/修改的业务视图构建代码：
+- 业务视图树中是否仅包含纯布局面板与已封装组件/工厂调用，零散落的裸颜色字面量（`Color.FromRgb` / `0xFF...`）与非栅格 `.Padding() / .Spacing()`？
+- 同一水平行内的所有单行交互控件是否共享同一全局高度度量且垂直居中？

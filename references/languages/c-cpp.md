@@ -8,7 +8,7 @@
 
 - **头文件极简与零全局污染**：
   - 头文件（`.h / .hpp`）必加 `#pragma once` 或标准 Include Guard；**绝对禁止在头文件全局作用域写 `using namespace std;`（或任何 `using namespace`）**！
-  - 头文件内能用**前向声明（Forward Declaration）**解决的指针/引用依赖，绝不 `#include` 重型头文件；实现细节全部下沉至 `.cpp`（单文件控制在 `<= 400` 行）。
+  - 头文件内能用**前向声明（Forward Declaration）**解决的指针/引用依赖，绝不 `#include` 重型头文件；实现细节全部下沉至 `.cpp` 源文件。
 
 ---
 
@@ -17,7 +17,7 @@
 - **现代 C++ 业务层零裸 `new / delete`**：
   - 所有动态内存、文件句柄、Socket、锁与系统句柄 **100% 绑定 RAII 对象管理**！独占所有权默认首选 `std::unique_ptr`（`std::make_unique`），仅当存在确凿的多方并发共享生命周期时才使用 `std::shared_ptr`（并警惕循环引用，反向观察指针用 `std::weak_ptr`）。
   - 非拥有型只读传参优先使用轻量视图 `std::string_view`、`std::span<const T>` 或 `const T&`，避免无谓深拷贝。
-  - Qt C++ 对象树模型下，明确父子 `QObject* parent` 归属权，跨线程交互严格通过 Queued Signal/Slot，禁止子线程直接操作 `QWidget`。
+  - **框架对象树与智能指针防冲突（Qt C++ 致命陷阱）**：在 Qt C++ 等自带父子对象树析构机制的框架中，**凡指定了 `parent` 的 `QObject / QWidget` 生命周期归父对象树自动托管（外部观察使用安全弱指针 `QPointer<T>`），绝对禁止对有 `parent` 的 `QObject` 同时套 `std::unique_ptr` / `std::shared_ptr`**，否则窗口销毁时必触发 Double Free 崩溃！
 - **纯 C 代码对称清理铁律**：
   - 每次 `malloc / calloc / realloc` 与系统资源申请后**必须立即判空（`NULL` 检查）**；多步资源申请的函数统一采用 **`goto cleanup;` 单一退出清理路径**按逆序安全释放已申请资源，杜绝中间分支 `return` 造成内存与句柄泄漏。
 

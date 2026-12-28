@@ -4,22 +4,21 @@
 
 ---
 
-## 1. 组件复用与同行像素级等高
+## 1. 视图纯拼装与同行等高 CSS 落地
 
-- **业务页禁写裸原生表单标签**：在 `App*`（或项目基础 UI 组件目录）之外，严禁裸写 `<button>`、`<input>`（隐藏的 `<input type="file" hidden>` 除外）、`<select>`、`<textarea>`。
-- **CSS 变量锁死单行高度**：
+- **落实总纲“视图纯拼装公理”的 DOM/CSS 判定准则**：
+  - 业务页面（`views/ / pages/`）的模板与样式**仅允许编写纯布局定位规则**（`display: flex/grid`、`gap`、网格列宽、页面级分栏）并拼装已封装组件。
+  - 业务页面内**严禁出现任何裸原生交互/容器标签**（如 `<button>`、`<input>` [隐藏 `type="file"` 除外]、`<select>`、`<textarea>`、`<dialog>`、`<table>`、`<details>`、`<progress>`），亦**严禁给业务页内的原生 `<div> / <span>` 直接编写控件级视觉外壳（`background`、`border`、`border-radius`、`box-shadow`）或状态伪类（`:hover`、`:active`、`:focus-visible`）去手搓未封装 UI 单元**——命中即按总纲三级归属法则抽离为 `App*` 基础组件、共享业务组件或就近私有子组件。
+- **CSS 变量锁死一切单行交互控件高度**：
   ```css
   :root {
     --control-h-sm: 28px;
-    --control-h-md: 36px; /* 触控端场景切换为 44px */
-    --control-h-lg: 40px; /* 触控端场景切换为 48px */
+    --control-h-md: 36px; /* 触控场景切换为 44px */
+    --control-h-lg: 40px; /* 触控场景切换为 48px */
   }
   ```
-  `AppButton`、`AppInput`、`AppSelect` 根容器统一声明 `box-sizing: border-box; height: var(--control-h-md); display: inline-flex; align-items: center;`，内部原生 `<input>` 设 `height: 100%; border: none; background: transparent; outline: none;`，彻底消除浏览器默认 `line-height` 与 `border` 计算差异。
-- **防挤压、长文本截断与数字等宽**：
-  - 按钮、图标、状态标签必加 `flex-shrink: 0; white-space: nowrap;`。
-  - Flex/Grid 自适应文本容器必加 `min-width: 0;`，单行省略 `overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`，长路径/URL 使用 `overflow-wrap: anywhere;`。
-  - 金额、计数、表格数值、时间必加 `font-variant-numeric: tabular-nums;`；图片必配明确尺寸/`aspect-ratio` + `object-fit: cover;`。
+  一切单行可交互组件/触发器根元素统一设置 `box-sizing: border-box; height: var(--control-h-md); display: inline-flex; align-items: center;`，内部原生输入节点设 `height: 100%; border: none; background: transparent; outline: none;`。
+- **Web 排版防崩关键属性**：紧凑固有宽度控件/图标/指示器必加 `flex-shrink: 0; white-space: nowrap;`；Flex/Grid 自适应文本父级必加 `min-width: 0;`（单行省略 `overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`，长无空格串用 `overflow-wrap: anywhere;`）；一切纵向对比或动态数值加 `font-variant-numeric: tabular-nums;`；媒体图片配明确宽高比与 `object-fit: cover;`。
 
 ---
 
@@ -49,11 +48,12 @@
    - 定制 `6px` 圆角细滑块滚动条（`::-webkit-scrollbar`），严禁露出粗大粗糙的默认网页滚动条。
 3. **无边框自定义标题栏拖拽区隔离（高频点击失效根因）**：
    - 顶栏设置 `-webkit-app-region: drag; app-region: drag;`（或 Tauri `data-tauri-drag-region`）后，**顶栏内一切交互按钮、搜索框、菜单及右上角最小化/最大化/关闭三键必须显式设置 `-webkit-app-region: no-drag; app-region: no-drag;`**！
-4. **屏蔽浏览器默认右键菜单**：非输入区拦截默认 `contextmenu`（或替换为应用自定义菜单），防止右键弹出“刷新/检查/另存为”暴露网页身份。
+4. **精准接管浏览器默认右键菜单**：在非编辑/非可复制壳层区拦截浏览器默认 `contextmenu`（防止右键弹出“刷新/检查/另存为”暴露网页身份），**但必须对输入框、代码/日志展示区与详情只读文本保留正常的文本“复制/粘贴”右键能力（或接管为应用级自定义上下文菜单）**，严禁一刀切封死导致用户无法右键复制粘贴！
 5. **桌面键盘流**：弹窗必支持 `Escape` 关闭（多层弹窗仅关最顶层），支持桌面快捷键并在 Tooltip 中提示。
 
 ---
 
 ## 4. 机械检查项
 
-检索本次修改的业务视图文件（排除基础组件实现目录）中是否存在违规裸标签：`<(button|input|select|textarea)\b`。
+1. 检索业务页面文件（排除基础组件实现目录）确认零裸写交互/结构标签：`<(button|input|select|textarea|dialog|table|details|progress|meter)\b`。
+2. 审查业务页面的局部 `<style>` / 原子类名：确认仅含 `flex / grid / gap` 等纯布局定位，零手搓控件外壳与交互伪类定义。

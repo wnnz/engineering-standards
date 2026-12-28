@@ -6,7 +6,8 @@
 
 ## 1. 模块职责拆分与依赖注入规范
 
-- **消灭千行“上帝 Service”**：严禁写出包揽一切的 1500 行 `UserServiceImpl` / `OrderManager`！按独立业务用例（UseCase / Command / Query）或高内聚子领域拆分类（单类严格控制在 `<= 350` 行）；Controller 层仅做参数校验与协议适配，**严禁在 Controller 直接注入 `Mapper / JpaRepository` 跨层裸写业务查询**。
+- **按用例拆分 Service 与免除空壳接口套娃**：严禁写出包揽一切的全能 `XxxServiceImpl` / `XxxManager`！按独立业务用例或高内聚子领域拆分服务类；无多态与跨模块防腐需求的内部应用服务直接定义为具体类，无需机械套一层 `IXxxService + XxxServiceImpl` 一对一空转发接口。
+- **严禁跨层裸查与直接暴露持久化 Entity**：Controller 层仅做参数校验与协议适配，严禁直接注入 `Mapper / JpaRepository`；**严禁将 JPA/ORM `@Entity` 实体直接作为 HTTP 响应返回或直接接收外部入参**（会导致内部敏感字段泄漏及 Jackson 懒加载序列化崩溃），必须显式映射为干净的 Request/Response `record / data class`。
 - **强制构造器注入**：
   - **严禁使用 `@Autowired` / `@Resource` 字段注入**！一律使用**构造器注入 + `private final`（Kotlin `private val`）不可变依赖字段**，既能在启动与单测时保证依赖非空，又能第一时间暴露循环依赖并迫使开发者及时拆解过胖的类（当构造器参数超过 5~6 个时，说明该类职责过载，必须拆分！）。
 
@@ -16,7 +17,7 @@
 
 - **不可变数据载体与精确类型**：
   - Java 优先使用 `record` 表达 DTO、Query 参数、事件与不可变值对象；Kotlin 使用 `data class` 与 `sealed interface / sealed class` 穷尽建模状态与结果。
-  - **金额、税率与高精度数值 100% 使用 `BigDecimal`**（且用字符串构造 `new BigDecimal("0.10")`，除法必传舍入模式 `RoundingMode`），**严禁使用 `double / float` 计算金额**！
+  - **`BigDecimal` 精确构造与比较陷阱**：构造 `BigDecimal` 必须使用字符串构造器 `new BigDecimal("0.10")` 或 `BigDecimal.valueOf(...)`（**严禁 `new BigDecimal(0.1)` 引入二进制浮点误差**），除法必显式传入精度与 `RoundingMode`，数值大小判等使用 `compareTo(...) == 0` 而非区分精度的 `.equals()`。
 - **空安全铁律**：
   - **Java**：方法可能查无结果时返回 `Optional<T>`（集合为空一律返回 `List.of()` 空集合，**严禁返回 `null` 集合**；`Optional` 严禁用于类字段或方法入参）；对象判等使用常量在前或 `Objects.equals(a, b)`。
   - **Kotlin**：充分利用编译器空安全（`?.`、`?:`），**业务代码中严禁使用 `!!` 强制非空操作符**！
