@@ -1,9 +1,5 @@
 # C# / .NET 工程与编码规范
 
-适用于 ASP.NET Core 后端服务、桌面客户端（WPF / Avalonia / MewUI / WinUI）、CLI 工具与 NativeAOT 应用。
-
----
-
 ## 1. 项目组织与代码拆分
 
 - **清晰命名空间与合理文件粒度**：常规公开类/接口坚持**单核心类型单 `.cs` 文件**并使用文件级命名空间（`namespace MyApp.Orders;`）；*合理豁免：同一代数数据类型（Discriminated Union 风格）派生的紧耦合子 `record` 变体，或同一简单命令配对的极短 `XxxRequest / XxxResponse` Record 允许内聚在同一文件中，避免产生大量 5 行微文件*。

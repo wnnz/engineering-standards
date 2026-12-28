@@ -1,9 +1,5 @@
 # Rust 工程与编码规范
 
-适用于高性能后端服务、系统组件、CLI 工具、WASM 模块与 Tauri 桌面宿主后端。
-
----
-
 ## 1. 模块拆分与类型驱动架构
 
 - **极薄入口与子模块拆分**：`main.rs` 仅做配置加载、日志初始化与启动引导；拒绝将全部业务逻辑与命令处理器堆进单一 `lib.rs` 或 Tauri `commands.rs`，按业务子域拆分为独立子模块（推荐现代 `foo.rs` + `foo/bar.rs` 目录风格，无需旧式 `mod.rs`）。
@@ -28,4 +24,3 @@
 - **严禁阻塞异步工作线程**：在 `async fn` 中**严禁**调用 `std::fs`、`std::thread::sleep`、同步网络库或耗时 `> 1ms` 的同步计算/压缩加密，否则会饿死 Tokio 调度器；阻塞操作必须放入 `tokio::task::spawn_blocking`。
 - **锁与 `.await` 边界**：在无 `.await` 的短临界区内优先使用标准库 `std::sync::Mutex / RwLock`（若项目已引入 `parking_lot` 则沿用，勿为此擅自新增依赖），并通过显式块作用域 `{ let guard = ...; } // drop before await` 确保**绝不持同步锁跨越 `.await` 点**；确需跨 `.await` 持锁时才改用 `tokio::sync::Mutex`。
 - **极度克制 `unsafe`**：除非编写底层 FFI 绑定或经基准测试证明必需的极致底层结构，**业务代码一律禁止 `unsafe`**；任何合法的 `unsafe` 块上方必须写明 `// SAFETY:` 注释严格论证内存安全不变量。
-- **交付检查**：代码必须通过 `cargo check` / `cargo clippy` 且不留未处理的编译器警告。

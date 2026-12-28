@@ -1,8 +1,4 @@
-# Java / Kotlin 工程与编码规范
-
-适用于 Spring Boot / JVM 企业级后端服务、高可用中间件及 Android / Kotlin Multiplatform 应用。
-
----
+# Java (17/21+) / Kotlin 工程与编码规范
 
 ## 1. 模块职责拆分与依赖注入规范
 

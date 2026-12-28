@@ -1,9 +1,5 @@
 # 范式 C：XAML / XML 声明式模板桌面框架（WPF · Avalonia UI · WinUI 3 · MAUI）
 
-适用于使用 XAML 描述界面树与样式模板的桌面/跨平台框架（**WPF**、**Avalonia UI**、**WinUI 3**、**.NET MAUI**）。
-
----
-
 ## 1. 先验铁律：严禁跨框架混写 XAML 语法！
 
 动工前**必须先检查 `.csproj`**（确认是 `<UseWPF>true</UseWPF>`、`Avalonia.*`、`Microsoft.WindowsAppSDK` 还是 `UseMaui`），避开 AI 头号编译报错重灾区：
@@ -18,13 +14,10 @@
 
 ---
 
-## 2. 视图纯布局拼装公理与全局 `ResourceDictionary`
+## 2. XAML 视图纯拼装与全局 `ResourceDictionary`
 
-- **按 XAML 结构特征封闭封装（拒绝只封装少数点名控件）**：
-  - 业务 `View.xaml` / `Window.xaml` 的唯一职责是利用 `Grid / StackPanel / DockPanel` 做纯布局划分并拼装已封装控件。
-  - **逆否触发红线**：一旦发现正在业务 `View.xaml` 中用裸 `<Border>` + 边框/圆角/背景画刷 + 交互触发器去手工搭某个通用视觉容器、某类交互控件或重复的“标签+输入+校验”结构——**无论该 UI 单元属于什么类型，均不得直接裸写在业务 View 中**！无业务耦合的通用 UI 机制必须复用或先抽离为标准 `App*` 控件（`TemplatedControl / UserControl`）或全局命名 `Style`；出现 `>= 2` 次或具独立领域语义的业务块抽离为共享业务 `UserControl`（不占 `App*` 前缀）；单窗口超 `250~300` 行的局部专属面板拆为就近私有子 `UserControl`。
-- **业务 View 零裸色值与零内联模板**：
-  - **严禁在业务 `View.xaml` 中硬编码任何 `#RRGGBB` 颜色、彩色 `LinearGradientBrush` 或临时内联粘贴 `ControlTemplate`**！所有画刷、圆角、字号统一收口到全局 `ResourceDictionary`（Avalonia 配合 `ThemeDictionaries` 适配 `Light`/`Dark`），业务层一律通过 `{DynamicResource ...}` / `{StaticResource ...}` 引用。
+- **封杀业务 XAML 裸搭视觉块与内联模板**：业务 `View.xaml` 仅用 `Grid / StackPanel / DockPanel` 做纯布局并拼装已封装控件；凡需用 `<Border>` + 边框/圆角/背景画刷 + 触发器构建的 UI 单元，一律按总纲三级法则抽离为 `App*` 控件（`TemplatedControl / UserControl`）、全局命名 `Style` 或共享/私有 `UserControl`。
+- **零裸色值**：严禁在业务 XAML 硬编码 `#RRGGBB`、`LinearGradientBrush` 或内联 `ControlTemplate`；所有画刷、圆角、字号收口至全局 `ResourceDictionary`（Avalonia 配 `ThemeDictionaries`），通过 `{DynamicResource ...}` / `{StaticResource ...}` 引用。
 
 ---
 

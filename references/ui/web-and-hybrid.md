@@ -1,14 +1,8 @@
 # 范式 A：Web 与混合桌面宿主（HTML/CSS · Vue/React · WebView2 / Tauri / Electron）
 
-适用于运行在浏览器或 **WebView2 / Tauri / Electron / Wails** 中的前端 UI 项目。
-
----
-
 ## 1. 视图纯拼装与同行等高 CSS 落地
 
-- **落实总纲“视图纯拼装公理”的 DOM/CSS 判定准则**：
-  - 业务页面（`views/ / pages/`）的模板与样式**仅允许编写纯布局定位规则**（`display: flex/grid`、`gap`、网格列宽、页面级分栏）并拼装已封装组件。
-  - 业务页面内**严禁出现任何裸原生交互/容器标签**（如 `<button>`、`<input>` [隐藏 `type="file"` 除外]、`<select>`、`<textarea>`、`<dialog>`、`<table>`、`<details>`、`<progress>`），亦**严禁给业务页内的原生 `<div> / <span>` 直接编写控件级视觉外壳（`background`、`border`、`border-radius`、`box-shadow`）或状态伪类（`:hover`、`:active`、`:focus-visible`）去手搓未封装 UI 单元**——命中即按总纲三级归属法则抽离为 `App*` 基础组件、共享业务组件或就近私有子组件。
+- **DOM/CSS 纯拼装边界**：业务页面（`views/ / pages/`）仅允许编写 `display: flex/grid`、`gap`、列宽等纯布局规则；**严禁在业务页直接出现裸交互/容器标签**（`<button>`、`<input>` [隐藏 `type="file"` 除外]、`<select>`、`<textarea>`、`<dialog>`、`<table>`、`<details>`、`<progress>`），亦**严禁给业务页原生 `<div> / <span>` 直接写控件级外壳（`background / border / border-radius / box-shadow`）或状态伪类（`:hover / :active / :focus-visible`）**——命中即按总纲三级法则抽离封装。
 - **CSS 变量锁死一切单行交互控件高度**：
   ```css
   :root {
@@ -39,20 +33,13 @@
 
 ---
 
-## 3. WebView2 / Electron / Tauri 桌面宿主专属“去网页感”铁律
+## 3. WebView2 / Electron / Tauri 桌面宿主 CSS/DOM 落地
 
-当页面运行在 **WebView2 / Electron / Tauri** 等桌面客户端中时，额外强制执行以下 5 点：
-
-1. **禁止 UI 壳层文字被刷蓝拖选 & 禁止图片拖出**：
-   - 全局工作台壳层（侧栏、顶栏、按钮、Tab、表头、状态栏）设置 `user-select: none; -webkit-user-select: none;`；仅输入框、代码/日志面板与需复制的正文显式开启 `user-select: text;`。
-   - 所有 `<img>` 与 `<svg>` 设置 `draggable="false"` 及 `-webkit-user-drag: none;`。
-2. **固定工作台视口（App Shell）与细窄滚动条**：
-   - `html, body, #app` 锁死 `width: 100vw; height: 100vh; margin: 0; overflow: hidden; overscroll-behavior: none;`；仅主工作区内部面板设 `flex: 1; min-height: 0; overflow-y: auto;`。
-   - 定制 `6px` 圆角细滑块滚动条（`::-webkit-scrollbar`），严禁露出粗大粗糙的默认网页滚动条。
-3. **无边框自定义标题栏拖拽区隔离（高频点击失效根因）**：
-   - 顶栏设置 `-webkit-app-region: drag; app-region: drag;`（或 Tauri `data-tauri-drag-region`）后，**顶栏内一切交互按钮、搜索框、菜单及右上角最小化/最大化/关闭三键必须显式设置 `-webkit-app-region: no-drag; app-region: no-drag;`**！
-4. **精准接管浏览器默认右键菜单**：在非编辑/非可复制壳层区拦截浏览器默认 `contextmenu`（防止右键弹出“刷新/检查/另存为”暴露网页身份），**但必须对输入框、代码/日志展示区与详情只读文本保留正常的文本“复制/粘贴”右键能力（或接管为应用级自定义上下文菜单）**，严禁一刀切封死导致用户无法右键复制粘贴！
-5. **桌面键盘流**：弹窗必支持 `Escape` 关闭（多层弹窗仅关最顶层），支持桌面快捷键并在 Tooltip 中提示。
+1. **禁文本刷蓝与禁图片拖出**：壳层与控件设 `user-select: none; -webkit-user-select: none;`（仅输入框、代码/日志与可复制详情显式 `user-select: text;`）；所有 `<img> / <svg>` 设 `draggable="false"` 及 `-webkit-user-drag: none;`。
+2. **固定视口与细滚动条**：`html, body, #app` 设 `width: 100vw; height: 100vh; margin: 0; overflow: hidden; overscroll-behavior: none;`；全局定制 `::-webkit-scrollbar` 为 `6px` 圆角细滑块。
+3. **自定义标题栏拖拽隔离**：顶栏设 `-webkit-app-region: drag; app-region: drag;`（Tauri 用 `data-tauri-drag-region`）后，**顶栏内一切交互控件与窗口控制三键必设 `-webkit-app-region: no-drag; app-region: no-drag;`**。
+4. **精准接管右键菜单**：在非编辑壳层区 `contextmenu` 调用 `e.preventDefault()` 屏蔽浏览器原生刷新/检查菜单，**但对输入框、代码/日志与详情文本区保留“复制/粘贴”右键能力（或接管为应用级菜单）**。
+5. **多层浮层 `Escape` 栈管理**：监听 `Escape` 时仅关闭最顶层激活浮层/弹窗。
 
 ---
 

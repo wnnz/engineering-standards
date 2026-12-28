@@ -1,9 +1,5 @@
 # TypeScript / JavaScript 工程与编码规范
 
-适用于 Web 前端（Vue / React / Svelte 等）、Node.js / Bun / Deno 服务端及全栈项目。
-
----
-
 ## 1. 模块拆分与目录组织
 
 - **视图、状态与纯转换逻辑分离**：复杂前端组件必须将**异步请求与状态机提取为独立 Hook / Composable（`useXxx.ts`）**，将纯数据计算与格式转换提取为无框架依赖的纯函数模块，保持视图模板专注声明式布局拼装。

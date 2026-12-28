@@ -1,9 +1,5 @@
 # Go 工程与编码规范
 
-适用于高并发后端服务、微服务、云原生基础设施与 CLI 工具。
-
----
-
 ## 1. 地道包设计（Idiomatic Package Layout）
 
 - **按职责建内聚小包，封杀垃圾包名**：包名采用简短、小写、单数且自解释的业务名词（如 `order`、`auth`、`ratelimit`）；**严禁创建 `util`、`common`、`misc`、`base`、`types` 等语义模糊的大杂烩包**。

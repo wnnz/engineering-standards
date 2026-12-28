@@ -1,23 +1,10 @@
 # 范式 D：面向对象命令式控件树框架（PySide6 / PyQt6 · Qt Widgets · WinForms / wxWidgets）
 
-适用于通过面向对象代码实例化控件并挂载到布局管理器（Layout / Sizer）的桌面框架，核心代表为 **PySide6 / PyQt6 / Qt C++ Widgets**（同范式原则亦适用于 WinForms、wxWidgets、GTK 等）。
+## 1. 控件纯拼装与全局 QSS 架构
 
----
-
-## 1. 视图纯布局拼装公理与全局主题（严禁业务层手搓裸控件与内联样式）
-
-- **按控件特征封闭封装（绝不靠组件名单穷举）**：
-  - 业务窗口/页面类中只允许通过 `QVBoxLayout / QHBoxLayout / QGridLayout` 进行纯空间排布并装配已封装组件。
-  - **逆否触发红线**：凡在业务窗口代码中直接实例化底层裸控件并为其附加视觉外壳（背景、边框、圆角、`.setStyleSheet(...)`）、自定义绘制（`paintEvent`）、鼠标悬停按压事件或重复的复合子布局样板——**不论该 UI 单元叫什么名字**，一律禁止直接裸写在业务窗口里！无特定业务逻辑的通用 UI 控件与容器必须 100% 复用或先封装为标准 `App*` 子类；出现 `>= 2` 次或具独立领域语义的业务块主动提炼为共享业务 `QWidget`（不挂 `App*` 前缀）；单窗口超过 `250~300` 行的局部区块拆为就近私有子 Widget。
-- **动态属性驱动全局 QSS，杜绝父级内联污染**：
-  - Qt 中对父容器写无选择器的 `setStyleSheet("background: ...")` 会级联污染所有子控件（甚至毁掉滚动条与下拉菜单）！
-  - 统一加载全局主题 QSS，通过控件类名或动态属性区分变体（如 `btn.setProperty("variant", "primary")` 配合 QSS `AppButton[variant="primary"]`；动态改属性后调用 `w.style().unpolish(w); w.style().polish(w)`）。
-- **自定义 `QWidget` 容器必开样式背景属性（极高频失效坑点）**：
-  - 任何直接继承 `QWidget` 的自定义容器（如 `AppCard`、`AppToolbar`、`AppTag`）若需生效 QSS 的 `background-color`、`border` 和 `border-radius`，**必须在 `__init__` 中开启**：
-    ```python
-    self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-    ```
-    （或继承 `QFrame`），否则圆角与背景在 Qt 中完全不渲染！
+- **封杀业务窗口裸控件与局部样式**：业务窗口类仅用 `QVBoxLayout / QHBoxLayout / QGridLayout` 做纯排布并装配已封装组件；凡需附加视觉外壳、`.setStyleSheet(...)`、`paintEvent` 或悬停按压事件的 UI 单元，一律按总纲三级法则抽离为 `App*` 子类或共享/私有 `QWidget`。
+- **动态属性驱动全局 QSS**：禁止对父容器写无选择器内联 `setStyleSheet`（会级联污染子控件与滚动条）；统一加载全局 QSS 并用动态属性匹配变体（`btn.setProperty("variant", "primary")` + `w.style().unpolish(w); w.style().polish(w)`）。
+- **自定义 `QWidget` 必开背景渲染**：直接继承 `QWidget` 的带背景/边框/圆角组件必须在 `__init__` 设置 `self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)`（或继承 `QFrame`），否则 QSS 外壳样式不生效。
 
 ---
 
