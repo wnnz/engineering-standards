@@ -18,7 +18,10 @@
   }
   ```
   一切单行可交互组件/触发器根元素统一设置 `box-sizing: border-box; height: var(--control-h-md); display: inline-flex; align-items: center;`，内部原生输入节点设 `height: 100%; border: none; background: transparent; outline: none;`。
-- **Web 排版防崩关键属性**：紧凑固有宽度控件/图标/指示器必加 `flex-shrink: 0; white-space: nowrap;`；Flex/Grid 自适应文本父级必加 `min-width: 0;`（单行省略 `overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`，长无空格串用 `overflow-wrap: anywhere;`）；一切纵向对比或动态数值加 `font-variant-numeric: tabular-nums;`；媒体图片配明确宽高比与 `object-fit: cover;`。
+- **Web 排版防崩与零抖动关键属性**：紧凑固有宽度控件/图标/指示器必加 `flex-shrink: 0; white-space: nowrap;`；Flex/Grid 自适应文本父级必加 `min-width: 0;`（单行省略 `overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`，长无空格串用 `overflow-wrap: anywhere;`）；一切纵向对比或动态数值加 `font-variant-numeric: tabular-nums;`；媒体图片配明确宽高比与 `object-fit: cover;`；常态预留 `border: 1px solid transparent` 或用 `box-shadow` 绘制聚焦/选中环，杜绝状态切换 `1px` 抖动。
+- **打通局部独立滚动的 CSS 有界高度链（根治写了 `overflow-y: auto` 依旧整页滚动的头号 Bug）**：
+  - **Flex / Grid 分栏与同行封顶卡片**：由于 Flex/Grid 子项默认 `min-height: auto` 会被长内容无限撑高，**从视口定高根容器（如 `height: 100dvh`）或行高封顶容器（`height / max-height`）向下的每一层中间 Flex/Grid 容器，都必须显式声明 `min-height: 0;`（横向并列同步加 `min-width: 0;`）与 `overflow: hidden;`**，最终在目标长内容子面板内部滚动体上设置 `flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;`！
+  - **长文档流中的侧栏粘性锚定**：当主列采用页面滚动时，并列短辅助栏设置 `align-self: start; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow-y: auto;`（注意：**`sticky` 元素的任何祖先节点严禁设置 `overflow: hidden / auto / scroll`**，否则 `sticky` 会彻底失效！）。
 
 ---
 

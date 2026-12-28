@@ -29,10 +29,10 @@ MewUI 专为 **.NET NativeAOT、裁剪友好（Trim-safe）、几 MB 独立单�
 3. **用静态工厂 / C# 扩展方法构建 `App*` 封装（保持 100% NativeAOT 友好）**：
    - 严禁引入反射、动态代码生成或臃肿第三方依赖破坏 NativeAOT！
    - 推荐封装轻量静态构建器（如 `AppButton.Primary("保存", onClick)`、`AppCard.Wrap(content)` 或扩展方法 `.AsSectionTitle()`），统一管控主次按钮区分（每个窗口仅 1 个强调色主按钮）、字号阶梯（正文 `13/14`、小标题 `16`）与标准间距。
-4. **窗口弹性缩放与极简微交互优雅降级**：
-   - 表单行与工具栏使用 `new Grid().Columns("Auto, *, Auto").Spacing(8)` 或 `DockPanel`，确保窗口拉伸时输入框（`*`）自适应伸缩，两侧标签与按钮（`Auto`）绝不被挤压截断。
-   - 遵循 MewUI 极简高帧率定位：依靠 `ThemeSeed` / `Accent` 提供清晰即时的 Hover / Pressed / Focused / Disabled 状态色与禁用防重入控制，**严禁手搓定时器循环改尺寸/颜色去做伪动画**。
-   - 耗时文件/网络任务使用 C# `async/await` 配合按钮禁用态（文案/状态切换为处理中），严禁阻塞 UI 消息循环。
+4. **有界分栏局部滚动与极简微交互优雅降级**：
+   - **防止单列高内容撑爆整窗**：多栏并列（如左树/配置 + 右列表/日志）或主从工作区必须使用 `new Grid().Rows("Auto, *").Columns("260, *")` 或 `DockPanel` 锁定 `*` 剩余视口高度，将长列表/日志/表格单独置于所属格的滚动容器内独立滚动，**严禁把整窗所有并列面板塞进同一个外层全局滚动容器，亦严禁把可滚动列表直接放进无高度上界的垂直 `StackPanel` 中**！
+   - 表单行与工具栏使用 `new Grid().Columns("Auto, *, Auto").Spacing(8)` 确保窗口拉伸时输入区（`*`）伸缩、两侧控件（`Auto`）不被挤扁。
+   - 遵循 MewUI 极简高帧率定位：依靠 `ThemeSeed` / `Accent` 提供清晰即时的 Hover / Pressed / Focused / Disabled 状态色与禁用防重入控制，**严禁手搓定时器循环改尺寸/颜色去做伪动画**；耗时任务使用 `async/await` 避免阻塞 UI 消息循环。
 
 ---
 
@@ -40,7 +40,7 @@ MewUI 专为 **.NET NativeAOT、裁剪友好（Trim-safe）、几 MB 独立单�
 
 - **Flutter**：
   - 全局通过 `ThemeData` 统一锁定所有单行交互组件的 `minimumSize / fixedSize` 高度、`contentPadding` 与圆角 Token，从根源消除同行输入与动作控件高低不一的问题。
-  - 间距统一通过常量 `Gap` / `SizedBox` 引用 4pt 栅格；流式行内文本必配 `Expanded / Flexible` + `TextOverflow.ellipsis` 防止 `RenderFlex overflowed`。
+  - 间距统一通过常量 `Gap` / `SizedBox` 引用 4pt 栅格；同行或分栏内含长列表时，必须在有界父高度下为该列单独包裹 `Expanded / Flexible` + 独立 `ListView / CustomScrollView` 局部滚动（严禁在外层无脑套全屏 `SingleChildScrollView` 把并列短面板一并滚走，亦严禁在无限高 `Column` 内裸放 `ListView` 触发崩溃）。
 - **SwiftUI / Jetpack Compose**：
   - 凡具备独立视觉外壳或交互状态的通用 UI 单元，一律抽离为统一的 `ViewModifier` / 自定义 `View`（SwiftUI）或 `App*` `@Composable` 组件（Compose），严禁在业务 Screen 内反复链式堆叠 `.padding().background().clipShape()`。
   - 同行 `HStack(alignment: .center, spacing: ...)` / `Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(...))` 显式声明居中对齐与栅格间距。

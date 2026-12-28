@@ -46,9 +46,9 @@
 - **高 DPI 矢量图标**：使用 SVG 资源配合 `QSvgRenderer`（乘以 `devicePixelRatioF()` 渲染高清 `QPixmap / QIcon`）或统一线性矢量图标库，显式固定 `setIconSize`。
 - **在无 CSS Transition 的控件库中实现 150ms 微动效**：
   - QSS 不支持 `transition` 属性！应在**可交互 `App*` 控件基类内部一次性封装**轻量 `QVariantAnimation`（`120~150ms`，`QEasingCurve.Type.OutCubic`）平滑插值背景/边框/透明度；禁用态（`not self.isEnabled()`）直接跳过动画并设禁用指针。
-- **阴影与表格精修**：
-  - **严禁给列表行或大量卡片批量挂载 `QGraphicsDropShadowEffect`**（开销大且易引发局部重绘闪烁），卡片一律用 `1px` 细边框界定。
-  - `QTableView` / `QTableWidget` 隐藏粗糙默认网格与左侧行号头（`verticalHeader().setVisible(False)`、`setSelectionBehavior(SelectRows)`、`setFocusPolicy(NoFocus)` 去除丑陋虚线框），数值列显式设 `AlignRight | AlignVCenter`；全局 QSS 定制 `6~8px` 圆角细窄 `QScrollBar`。
+- **分栏局部独立滚动与表格精修（严禁整窗大滚动条一锅炖）**：
+  - **局部滚动隔离**：在水平并列布局（`QHBoxLayout / QSplitter / QGridLayout`）中，若某一列/某张卡片含动态长内容（长表单、日志流、列表、卡片组），**必须仅为该高内容面板单独配置 `QScrollArea`（必设 `setWidgetResizable(True)` 与 `QFrame.Shape.NoFrame`）或使用自带视口滚动的 `QListView / QTreeView / QTableView`（同行卡片组设合理 `setMaximumHeight` 封顶）**，绝对禁止在主窗口最外层套全局 `QScrollArea` 导致滚动时把侧栏、工具栏与隔壁短组件一起滚出视野！
+  - **阴影与表格去噪**：**严禁给列表行或大量卡片批量挂载 `QGraphicsDropShadowEffect`**，卡片一律用 `1px` 细边框界定；`QTableView / QTableWidget` 隐藏粗糙纵向网格与左侧行号头（`setShowGrid(False)` 配合极淡水平线、`verticalHeader().setVisible(False)`、`setSelectionBehavior(SelectRows)`、`setFocusPolicy(NoFocus)` 去虚线框），数值列显式设 `AlignRight | AlignVCenter`；全局 QSS 定制 `6~8px` 圆角细窄 `QScrollBar`。
 - **异步防假死**：所有耗时 I/O 与计算必须放入 `QThread` / `QThreadPool`（`QRunnable`）并通过 `Signal` 回主线程更新 UI，提交期间将 `AppButton` 置为 `loading` 禁用态。
 
 ---
